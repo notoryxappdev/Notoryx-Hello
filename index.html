@@ -5,6 +5,7 @@
 <title>NOTORYX HELLO</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101110;color:#f6f6f1;font-size:125%;--accent:#e3f5b5}
+html.large-text{font-size:156.25%}
 *{box-sizing:border-box}
 body{margin:0}
 main{width:min(100%,36rem);margin:auto;padding:1.15rem}
@@ -36,6 +37,13 @@ article{padding:1rem;background:#20221e;border-radius:.65rem;border:1px solid #7
 const screen = document.querySelector('#screen');
 const status = document.querySelector('#status');
 const nav = document.querySelector('#nav');
+const textSizeKey = 'notoryx-hello.large-text';
+const root = document.documentElement;
+try {
+  root.classList.toggle('large-text', localStorage.getItem(textSizeKey) === 'true');
+} catch {
+  // Text size can still be changed for this session.
+}
 const contactsKey = 'notoryx-hello.contacts.v1';
 const sampleContacts = ['Jamie', 'Morgan'];
 let contacts = loadContacts();
@@ -241,6 +249,20 @@ function radio() {
   button('Set up contacts', setupContacts);
 }
 
+const textSize = document.createElement('button');
+textSize.type = 'button';
+textSize.textContent = 'Larger text';
+textSize.setAttribute('aria-pressed', String(root.classList.contains('large-text')));
+textSize.addEventListener('click', () => {
+  const enabled = root.classList.toggle('large-text');
+  textSize.setAttribute('aria-pressed', String(enabled));
+  try {
+    localStorage.setItem(textSizeKey, String(enabled));
+  } catch {
+    status.textContent = 'Text size changed for this session.';
+  }
+});
+document.querySelector('header').append(textSize);
 home(false);
 </script>
 </html>
