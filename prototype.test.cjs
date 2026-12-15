@@ -10,6 +10,13 @@ class Element {
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; }
   addEventListener(_, handler) { this.click = handler; }
+  querySelector(selector) {
+    const [prefix, ...name] = selector;
+    const value = name.join('');
+    return this.children.find(child => prefix === '#'
+      ? child.id === value
+      : child.className?.split(' ').includes(value)) ?? null;
+  }
   focus() {}
 }
 
@@ -44,7 +51,7 @@ function launch(storage = new Map()) {
     click: label => find(label).click(),
     home: () => nodes.get('home').click(),
     status: () => nodes.get('status').textContent,
-    input: () => screen.children.find(element => element.id === 'contact-names')
+    input: (id = 'contact-names') => screen.children.find(element => element.id === id)
   };
 }
 
@@ -80,4 +87,21 @@ test('configured contacts survive a reload', () => {
   const reopened = launch(storage);
   reopened.click('Send a message');
   assert.ok(reopened.find('Taylor'));
+});
+
+test('reconnecting preserves a typed message and allows retry', () => {
+  const app = launch();
+  app.click('My radio');
+  app.click('Simulate disconnection');
+  app.home();
+  app.click('Send a message');
+  app.click('Jamie');
+  app.click('Type a message');
+  app.input('message-text').value = 'I’m on my way';
+  app.click('Send message');
+  app.click('Reconnect demo radio');
+  assert.equal(app.input('message-text').value, 'I’m on my way');
+  app.click('Send message');
+  assert.ok(app.find('Sent to your demo radio'));
+  assert.ok(app.find('I’m on my way'));
 });
