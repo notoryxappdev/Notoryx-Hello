@@ -305,6 +305,18 @@ function read(message) {
   button('Back to messages', inbox);
 }
 
+function connectRadio() {
+  show('connect-radio', 'Connect radio');
+  paragraph('MeshCore setup');
+  paragraph('Use the demo radio to try connecting and sending a message.');
+  button('Connect demo radio', () => {
+    radioAdapter.setConnected(true);
+    radio();
+    status.textContent = 'Demo radio connected.';
+  }, {primary: true});
+  button('Back to My radio', radio);
+}
+
 function radio() {
   show('radio', 'My radio');
   paragraph(radioAdapter.connected ? 'Radio connected' : 'Radio disconnected');
@@ -313,6 +325,7 @@ function radio() {
     radioAdapter.setConnected(!radioAdapter.connected);
     radio();
   }, {primary: !radioAdapter.connected});
+  button('Connect radio', connectRadio);
   button('Set up contacts', setupContacts);
 }
 
