@@ -49,7 +49,24 @@ const contactsKey = 'notoryx-hello.contacts.v1';
 const sampleContacts = ['Jamie', 'Morgan'];
 let contacts = loadContacts();
 const messages = [];
-let connected = true;
+const radioAdapter = {
+  connected: true,
+  setConnected(value) {
+    this.connected = value;
+  },
+  send(recipient, message) {
+    if (!this.connected) return {accepted: false};
+    return {
+      accepted: true,
+      reply: {
+        sender: recipient,
+        receivedAt: new Date(),
+        text: message === 'I’m OK' ? 'Glad to hear you’re OK!' : 'I got your message.',
+        unread: true
+      }
+    };
+  }
+};
 let selected = '';
 let page = '';
 
@@ -139,7 +156,7 @@ function home(focus = true) {
   if (unreadCount === 1) unreadLabel = '1 unread reply';
   if (unreadCount > 1) unreadLabel = unreadCount + ' unread replies';
   button('Read messages', inbox, {description: unreadLabel});
-  button('My radio', radio, {description: connected ? 'Radio connected' : 'Radio disconnected'});
+  button('My radio', radio, {description: radioAdapter.connected ? 'Radio connected' : 'Radio disconnected'});
 }
 document.querySelector('#home').addEventListener('click', () => home());
 
@@ -188,11 +205,13 @@ function write() {
 }
 
 function send(message) {
-  if (!connected) {
+  const recipient = selected;
+  const result = radioAdapter.send(recipient, message);
+  if (!result.accepted) {
     status.textContent = 'Couldn’t send. Your radio is disconnected.';
     if (!screen.querySelector('#reconnect-to-send')) {
       const reconnect = button('Reconnect demo radio', () => {
-        connected = true;
+        radioAdapter.setConnected(true);
         status.textContent = 'Radio connected. Tap Send to try again.';
         reconnect.hidden = true;
         screen.querySelector('.primary').focus();
@@ -201,16 +220,10 @@ function send(message) {
     }
     return;
   }
-  const recipient = selected;
   show('sent', 'Sent to your demo radio');
   paragraph('To ' + recipient);
   paragraph(message);
-  messages.unshift({
-    sender: recipient,
-    receivedAt: new Date(),
-    text: message === 'I’m OK' ? 'Glad to hear you’re OK!' : 'I got your message.',
-    unread: true
-  });
+  messages.unshift(result.reply);
   button('Read demo reply', inbox, {primary: true});
 }
 
@@ -269,12 +282,12 @@ function read(message) {
 
 function radio() {
   show('radio', 'My radio');
-  paragraph(connected ? 'Radio connected' : 'Radio disconnected');
+  paragraph(radioAdapter.connected ? 'Radio connected' : 'Radio disconnected');
   paragraph('This demo uses a simulated radio.');
-  button(connected ? 'Simulate disconnection' : 'Reconnect demo radio', () => {
-    connected = !connected;
+  button(radioAdapter.connected ? 'Simulate disconnection' : 'Reconnect demo radio', () => {
+    radioAdapter.setConnected(!radioAdapter.connected);
     radio();
-  }, {primary: !connected});
+  }, {primary: !radioAdapter.connected});
   button('Set up contacts', setupContacts);
 }
 
