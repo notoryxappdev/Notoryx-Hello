@@ -21,6 +21,7 @@ button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px so
 small{display:block;font-weight:450;font-size:.83rem;margin-top:.18rem}
 nav{margin-top:1rem}
 textarea{display:block;width:100%;padding:.6rem;background:#21231f;color:inherit;border:2px solid #777b70;border-radius:.5rem;margin-top:.4rem}
+button,article{overflow-wrap:anywhere}
 article{padding:1rem;background:#20221e;border-radius:.65rem;border:1px solid #777b70}
 #status{color:var(--accent);overflow-wrap:anywhere}
 </style>
@@ -35,11 +36,58 @@ article{padding:1rem;background:#20221e;border-radius:.65rem;border:1px solid #7
 const screen = document.querySelector('#screen');
 const status = document.querySelector('#status');
 const nav = document.querySelector('#nav');
-const contacts = ['Jamie', 'Morgan'];
+const contactsKey = 'notoryx-hello.contacts.v1';
+const sampleContacts = ['Jamie', 'Morgan'];
+let contacts = loadContacts();
 const messages = [];
 let connected = true;
 let selected = '';
 let page = '';
+
+function loadContacts() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(contactsKey));
+    if (Array.isArray(saved) && saved.every(name => typeof name === 'string' && name.trim())) {
+      return saved;
+    }
+  } catch {
+    // A fresh session can still use the demo when browser storage is blocked.
+  }
+  return sampleContacts;
+}
+
+function setupContacts() {
+  show('setup', 'Set up contacts');
+  paragraph('Enter one name per line. These names are saved in this browser and used for demo messages.');
+  const label = document.createElement('label');
+  label.htmlFor = 'contact-names';
+  label.textContent = 'Contact names';
+  const input = document.createElement('textarea');
+  input.id = 'contact-names';
+  input.rows = 5;
+  input.value = contacts.join('\n');
+  screen.append(label, input);
+
+  button('Save contacts', () => {
+    const names = input.value.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
+    const uniqueNames = new Set(names.map(name => name.toLowerCase()));
+    if (uniqueNames.size !== names.length) {
+      status.textContent = 'Each contact needs a different name.';
+      input.focus();
+      return;
+    }
+    try {
+      localStorage.setItem(contactsKey, JSON.stringify(names));
+    } catch {
+      status.textContent = 'This browser couldn’t save your contacts.';
+      return;
+    }
+    contacts = names;
+    chooseContact();
+    status.textContent = 'Contacts saved.';
+  }, {primary: true});
+  button('Cancel', radio);
+}
 
 function button(label, action, {primary = false, description = ''} = {}) {
   const control = document.createElement('button');
@@ -86,6 +134,11 @@ document.querySelector('#home').addEventListener('click', () => home());
 
 function chooseContact() {
   show('contacts', 'Who would you like to message?');
+  if (contacts.length === 0) {
+    paragraph('Add a contact before sending a message.');
+    button('Set up contacts', setupContacts, {primary: true});
+    return;
+  }
   for (const name of contacts) {
     button(name, () => {
       selected = name;
@@ -107,9 +160,10 @@ function write() {
   const label = document.createElement('label');
   label.textContent = 'Your message';
   const input = document.createElement('textarea');
+  input.id = 'message-text';
   input.rows = 3;
-  label.append(input);
-  screen.append(label);
+  label.htmlFor = input.id;
+  screen.append(label, input);
   button('Send message', () => {
     const message = input.value.trim();
     if (!message) {
@@ -179,11 +233,12 @@ function read(message) {
 function radio() {
   show('radio', 'My radio');
   paragraph(connected ? 'Radio connected' : 'Radio disconnected');
-  paragraph('This demo uses a simulated radio and sample contacts.');
+  paragraph('This demo uses a simulated radio.');
   button(connected ? 'Simulate disconnection' : 'Reconnect demo radio', () => {
     connected = !connected;
     radio();
   }, {primary: !connected});
+  button('Set up contacts', setupContacts);
 }
 
 home(false);
