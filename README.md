@@ -6,7 +6,7 @@ A simple mesh messaging interface for older adults, with three home actions: Sen
 
 Download or clone this repo and open `index.html` in a browser. No installation or server is needed. Pick Jamie or Morgan and send “I’m OK”, then open the simulated reply. My radio lets you simulate a disconnection and reconnect. Read aloud uses the browser’s speech support.
 
-The prototype uses sample contacts and a simulated radio. Replies and radio state reset when the page reloads. Live radio pairing, configured contacts, and verified delivery are pending.
+The demo starts with sample contacts. Use **My radio → Set up contacts** to enter one contact name per line and save the list in this browser. The saved list survives reloads when local storage is available. Replies and simulated radio state reset when the page reloads. Live radio pairing, radio addresses, and verified delivery are pending.
 
 ## Releases
 
