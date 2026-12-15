@@ -38,6 +38,7 @@ article{padding:1rem;background:#20221e;border-radius:.65rem;border:1px solid #7
 const screen = document.querySelector('#screen');
 const status = document.querySelector('#status');
 const nav = document.querySelector('#nav');
+const inboxKey = 'notoryx-hello.inbox.v1';
 const textSizeKey = 'notoryx-hello.large-text';
 const root = document.documentElement;
 try {
@@ -48,8 +49,7 @@ try {
 const contactsKey = 'notoryx-hello.contacts.v1';
 const sampleContacts = ['Jamie', 'Morgan'];
 let contacts = loadContacts();
-const inboxKey = 'notoryx-hello.inbox.v1';
-const messages = loadInbox();
+const messages = [];
 let connected = true;
 let selected = '';
 let page = '';
@@ -234,8 +234,8 @@ function send(message) {
     text: message === 'I’m OK' ? 'Glad to hear you’re OK!' : 'I got your message.',
     unread: true
   });
-  saveInbox();
   button('Read demo reply', inbox, {primary: true});
+  saveInbox();
 }
 
 function inbox() {
@@ -317,6 +317,7 @@ textSize.addEventListener('click', () => {
   }
 });
 document.querySelector('header').append(textSize);
+messages.push(...loadInbox());
 home(false);
 </script>
 </html>
