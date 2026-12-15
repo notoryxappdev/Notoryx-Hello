@@ -48,7 +48,8 @@ try {
 }
 const contactsKey = 'notoryx-hello.contacts.v1';
 const sampleContacts = ['Jamie', 'Morgan'];
-let contacts = loadContacts();
+let contactRecords = loadContacts();
+let contacts = contactRecords.map(contact => contact.name);
 const messages = [];
 const radioAdapter = {
   connected: true,
@@ -96,13 +97,18 @@ function saveInbox() {
 function loadContacts() {
   try {
     const saved = JSON.parse(localStorage.getItem(contactsKey));
-    if (Array.isArray(saved) && saved.every(name => typeof name === 'string' && name.trim())) {
-      return saved;
+    if (Array.isArray(saved)) {
+      return saved.map(entry => typeof entry === 'string' ? { name: entry } : entry)
+        .filter(entry => entry && typeof entry.name === 'string' && entry.name.trim())
+        .map(entry => ({
+          name: entry.name,
+          publicKey: isMeshCoreKey(entry.publicKey) ? entry.publicKey.toLowerCase() : ''
+        }));
     }
   } catch {
     // A fresh session can still use the demo when browser storage is blocked.
   }
-  return sampleContacts;
+  return sampleContacts.map(name => ({ name, publicKey: '' }));
 }
 
 function setupContacts() {
@@ -126,16 +132,75 @@ function setupContacts() {
       return;
     }
     try {
-      localStorage.setItem(contactsKey, JSON.stringify(names));
+      const records = names.map(name => contactRecords.find(contact => contact.name === name)
+        ?? { name, publicKey: '' });
+      saveContactRecords(records);
     } catch {
       status.textContent = 'This browser couldn’t save your contacts.';
       return;
     }
-    contacts = names;
     chooseContact();
     status.textContent = 'Contacts saved.';
   }, {primary: true});
+  button('Link MeshCore identities', chooseIdentityContact);
   button('Cancel', radio);
+}
+
+function isMeshCoreKey(value) {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/i.test(value);
+}
+
+function saveContactRecords(records) {
+  localStorage.setItem(contactsKey, JSON.stringify(records));
+  contactRecords = records;
+  contacts = records.map(contact => contact.name);
+}
+
+function chooseIdentityContact() {
+  show('identity-contacts', 'Link MeshCore identities');
+  if (!contactRecords.length) paragraph('Add a contact first.');
+  for (const contact of contactRecords) {
+    button(contact.name, () => editIdentity(contact), {
+      description: contact.publicKey ? 'Public key saved' : 'Public key needed'
+    });
+  }
+  button('Back to contact setup', setupContacts);
+}
+
+function editIdentity(contact) {
+  show('identity', 'MeshCore identity for ' + contact.name);
+  paragraph('Paste the full public key as 64 hexadecimal characters. Clear the field to unlink it.');
+  const label = document.createElement('label');
+  label.htmlFor = 'meshcore-key';
+  label.textContent = 'MeshCore public key';
+  const input = document.createElement('textarea');
+  input.id = 'meshcore-key';
+  input.rows = 3;
+  input.spellcheck = false;
+  input.value = contact.publicKey;
+  screen.append(label, input);
+  button('Save identity', () => {
+    const publicKey = input.value.trim().toLowerCase();
+    if (publicKey && !isMeshCoreKey(publicKey)) {
+      status.textContent = 'Enter a 64-character MeshCore public key.';
+      input.focus();
+      return;
+    }
+    if (publicKey && contactRecords.some(other => other !== contact && other.publicKey === publicKey)) {
+      status.textContent = 'This public key is already linked to another contact.';
+      input.focus();
+      return;
+    }
+    try {
+      saveContactRecords(contactRecords.map(entry => entry === contact ? { name: entry.name, publicKey } : entry));
+    } catch {
+      status.textContent = 'This browser couldn’t save the public key.';
+      return;
+    }
+    chooseIdentityContact();
+    status.textContent = publicKey ? 'Public key saved.' : 'Public key removed.';
+  }, {primary: true});
+  button('Cancel', chooseIdentityContact);
 }
 
 function button(label, action, {primary = false, description = ''} = {}) {
