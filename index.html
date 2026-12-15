@@ -48,10 +48,33 @@ try {
 const contactsKey = 'notoryx-hello.contacts.v1';
 const sampleContacts = ['Jamie', 'Morgan'];
 let contacts = loadContacts();
-const messages = [];
+const inboxKey = 'notoryx-hello.inbox.v1';
+const messages = loadInbox();
 let connected = true;
 let selected = '';
 let page = '';
+
+function loadInbox() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(inboxKey));
+    if (!Array.isArray(saved)) return [];
+    return saved
+      .filter(item => item && typeof item.sender === 'string' && typeof item.text === 'string'
+        && typeof item.receivedAt === 'string' && Number.isFinite(Date.parse(item.receivedAt))
+        && typeof item.unread === 'boolean')
+      .map(item => ({...item, receivedAt: new Date(item.receivedAt)}));
+  } catch {
+    return [];
+  }
+}
+
+function saveInbox() {
+  try {
+    localStorage.setItem(inboxKey, JSON.stringify(messages));
+  } catch {
+    status.textContent = 'Replies will be available for this session only.';
+  }
+}
 
 function loadContacts() {
   try {
@@ -211,6 +234,7 @@ function send(message) {
     text: message === 'I’m OK' ? 'Glad to hear you’re OK!' : 'I got your message.',
     unread: true
   });
+  saveInbox();
   button('Read demo reply', inbox, {primary: true});
 }
 
@@ -236,6 +260,7 @@ function replyTime(message) {
 function read(message) {
   message.unread = false;
   show('read', 'From ' + message.sender);
+  saveInbox();
   const card = document.createElement('article');
   const received = document.createElement('time');
   received.dateTime = message.receivedAt.toISOString();
