@@ -15,6 +15,7 @@ h1{font-size:clamp(1.7rem,7vw,2.6rem);line-height:1.12;margin:1.25rem 0 .8rem}
 p{line-height:1.5}
 button,textarea{font:inherit}
 button{min-height:2.75rem;padding:.65rem .85rem;background:#292b26;color:inherit;border:2px solid #777b70;border-radius:.65rem;text-align:left;font-weight:650;cursor:pointer}
+button[hidden]{display:none}
 button:hover{border-color:var(--accent)}
 button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
 .action{display:block;width:100%;margin:.75rem 0;min-height:3.65rem;font-size:1.2rem}
@@ -187,6 +188,15 @@ function write() {
 function send(message) {
   if (!connected) {
     status.textContent = 'Couldn’t send. Your radio is disconnected.';
+    if (!screen.querySelector('#reconnect-to-send')) {
+      const reconnect = button('Reconnect demo radio', () => {
+        connected = true;
+        status.textContent = 'Radio connected. Tap Send to try again.';
+        reconnect.hidden = true;
+        screen.querySelector('.primary').focus();
+      });
+      reconnect.id = 'reconnect-to-send';
+    }
     return;
   }
   const recipient = selected;
