@@ -187,6 +187,7 @@ function send(message) {
   paragraph(message);
   messages.unshift({
     sender: recipient,
+    receivedAt: new Date(),
     text: message === 'I’m OK' ? 'Glad to hear you’re OK!' : 'I got your message.',
     unread: true
   });
@@ -201,15 +202,25 @@ function inbox() {
   }
   for (const message of messages) {
     button(message.sender, () => read(message), {
-      description: message.unread ? 'New demo reply' : 'Demo reply'
+      description: (message.unread ? 'New demo reply · ' : 'Demo reply · ') + replyTime(message)
     });
   }
+}
+
+function replyTime(message) {
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+  }).format(message.receivedAt);
 }
 
 function read(message) {
   message.unread = false;
   show('read', 'From ' + message.sender);
   const card = document.createElement('article');
+  const received = document.createElement('time');
+  received.dateTime = message.receivedAt.toISOString();
+  received.textContent = 'Received ' + replyTime(message);
+  card.append(received);
   paragraph(message.text, card);
   screen.append(card);
   button('Read aloud', () => {
