@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOTORYX HELLO</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101110;color:#f6f6f1;font-size:125%;--accent:#e3f5b5}
+*{box-sizing:border-box}
+body{margin:0}
+main{width:min(100%,36rem);margin:auto;padding:1.15rem}
+header{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap;padding-block:1rem;border-bottom:1px solid #62655e}
+strong{font-size:1rem;letter-spacing:.08em} header span{color:var(--accent);font-size:.85rem}
+h1{font-size:clamp(1.7rem,7vw,2.6rem);line-height:1.12;margin:1.25rem 0 .8rem}
+p{line-height:1.5}
+button,textarea{font:inherit}
+button{min-height:2.75rem;padding:.65rem .85rem;background:#292b26;color:inherit;border:2px solid #777b70;border-radius:.65rem;text-align:left;font-weight:650;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.action{display:block;width:100%;margin:.75rem 0;min-height:3.65rem;font-size:1.2rem}
+.primary{background:var(--accent);color:#171c10;border-color:var(--accent)}
+small{display:block;font-weight:450;font-size:.83rem;margin-top:.18rem}
+nav{margin-top:1rem}
+textarea{display:block;width:100%;padding:.6rem;background:#21231f;color:inherit;border:2px solid #777b70;border-radius:.5rem;margin-top:.4rem}
+article{padding:1rem;background:#20221e;border-radius:.65rem;border:1px solid #777b70}
+#status{color:var(--accent);overflow-wrap:anywhere}
+</style>
+<main>
+<header><strong>NOTORYX HELLO</strong><span>Radio demo</span></header>
+<nav id="nav" aria-label="Navigation" hidden><button type="button" id="home">Home</button></nav>
+<section id="screen" aria-labelledby="title"></section>
+<p id="status" role="status" aria-atomic="true"></p>
+</main>
+<script>
+'use strict';
+const screen = document.querySelector('#screen');
+const status = document.querySelector('#status');
+const nav = document.querySelector('#nav');
+const contacts = ['Jamie', 'Morgan'];
+const messages = [];
+let connected = true;
+let selected = '';
+let page = '';
+
+function button(label, action, {primary = false, description = ''} = {}) {
+  const control = document.createElement('button');
+  control.type = 'button';
+  control.className = primary ? 'action primary' : 'action';
+  control.textContent = label;
+  if (description) {
+    const detail = document.createElement('small');
+    detail.textContent = description;
+    control.append(detail);
+  }
+  control.addEventListener('click', action);
+  screen.append(control);
+  return control;
+}
+
+function show(nextPage, title, focus = true) {
+  page = nextPage;
+  nav.hidden = page === 'home';
+  status.textContent = '';
+  const heading = document.createElement('h1');
+  heading.id = 'title';
+  heading.tabIndex = -1;
+  heading.textContent = title;
+  screen.replaceChildren(heading);
+  if (focus) heading.focus();
+}
+
+function paragraph(text, parent = screen) {
+  const element = document.createElement('p');
+  element.textContent = text;
+  parent.append(element);
+}
+
+function home(focus = true) {
+  show('home', 'Hello!', focus);
+  button('Send a message', chooseContact, {primary: true});
+  button('Read messages', inbox, {
+    description: messages.some(message => message.unread) ? 'New reply' : ''
+  });
+  button('My radio', radio, {description: connected ? 'Radio connected' : 'Radio disconnected'});
+}
+document.querySelector('#home').addEventListener('click', () => home());
+
+function chooseContact() {
+  show('contacts', 'Who would you like to message?');
+  for (const name of contacts) {
+    button(name, () => {
+      selected = name;
+      compose();
+    });
+  }
+}
+
+function compose() {
+  show('compose', 'Message ' + selected);
+  button('Send “I’m OK”', () => send('I’m OK'), {primary: true});
+  button('Send “Call me when you can”', () => send('Call me when you can'));
+  button('Type a message', write);
+  button('Choose someone else', chooseContact);
+}
+
+function write() {
+  show('write', 'Message ' + selected);
+  const label = document.createElement('label');
+  label.textContent = 'Your message';
+  const input = document.createElement('textarea');
+  input.rows = 3;
+  label.append(input);
+  screen.append(label);
+  button('Send message', () => {
+    const message = input.value.trim();
+    if (!message) {
+      status.textContent = 'Type a message first.';
+      input.focus();
+      return;
+    }
+    send(message);
+  }, {primary: true});
+  button('Back to quick messages', compose);
+}
+
+function send(message) {
+  if (!connected) {
+    status.textContent = 'Couldn’t send. Your radio is disconnected.';
+    return;
+  }
+  const recipient = selected;
+  show('sent', 'Sent to your demo radio');
+  paragraph('To ' + recipient);
+  paragraph(message);
+  messages.unshift({
+    sender: recipient,
+    text: message === 'I’m OK' ? 'Glad to hear you’re OK!' : 'I got your message.',
+    unread: true
+  });
+  button('Read demo reply', inbox, {primary: true});
+}
+
+function inbox() {
+  show('inbox', 'Read messages');
+  if (!messages.length) {
+    paragraph('No messages yet.');
+    return;
+  }
+  for (const message of messages) {
+    button(message.sender, () => read(message), {
+      description: message.unread ? 'New demo reply' : 'Demo reply'
+    });
+  }
+}
+
+function read(message) {
+  message.unread = false;
+  show('read', 'From ' + message.sender);
+  const card = document.createElement('article');
+  paragraph(message.text, card);
+  screen.append(card);
+  button('Read aloud', () => {
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      status.textContent = 'Read aloud is unavailable in this browser.';
+      return;
+    }
+    const speech = new SpeechSynthesisUtterance(message.text);
+    speech.lang = 'en';
+    speech.onerror = event => {
+      if (event.error !== 'interrupted' && event.error !== 'canceled') {
+        status.textContent = 'Read aloud is unavailable in this browser.';
+      }
+    };
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(speech);
+  }, {primary: true});
+  button('Back to messages', inbox);
+}
+
+function radio() {
+  show('radio', 'My radio');
+  paragraph(connected ? 'Radio connected' : 'Radio disconnected');
+  paragraph('This demo uses a simulated radio and sample contacts.');
+  button(connected ? 'Simulate disconnection' : 'Reconnect demo radio', () => {
+    connected = !connected;
+    radio();
+  }, {primary: !connected});
+}
+
+home(false);
+</script>
+</html>
