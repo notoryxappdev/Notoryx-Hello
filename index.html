@@ -246,6 +246,12 @@ function read(message) {
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(speech);
   }, {primary: true});
+  if (contacts.includes(message.sender)) {
+    button('Reply to ' + message.sender, () => {
+      selected = message.sender;
+      compose();
+    });
+  }
   button('Back to messages', inbox);
 }
 
