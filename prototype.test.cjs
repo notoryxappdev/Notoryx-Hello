@@ -26,7 +26,7 @@ function launch(storage = new Map()) {
   const nodes = new Map(['screen', 'status', 'nav', 'home', 'header']
     .map(id => [id, new Element()]));
   const classes = new Set();
-  vm.runInNewContext(script, {
+  const browser = vm.createContext({
     document: {
       documentElement: { classList: {
         contains: name => classes.has(name),
@@ -44,10 +44,12 @@ function launch(storage = new Map()) {
       setItem: (key, value) => storage.set(key, value)
     }
   });
+  vm.runInContext(script, browser);
   const screen = nodes.get('screen');
   const find = label => screen.children.find(element => element.textContent === label);
   return {
     find,
+    dropRadio: () => vm.runInContext('radioAdapter.setConnected(false)', browser),
     click: label => find(label).click(),
     home: () => nodes.get('home').click(),
     status: () => nodes.get('status').textContent,
@@ -104,4 +106,23 @@ test('reconnecting preserves a typed message and allows retry', () => {
   app.click('Send message');
   assert.ok(app.find('Sent to your demo radio'));
   assert.ok(app.find('I’m on my way'));
+});
+
+test('a radio drop while composing requires an explicit retry and creates one reply', () => {
+  const app = launch();
+  app.click('Send a message');
+  app.click('Jamie');
+  app.click('Type a message');
+  app.input('message-text').value = 'Checking in';
+  app.dropRadio();
+  app.click('Send message');
+  assert.match(app.status(), /disconnected/);
+  assert.equal(app.find('Sent to your demo radio'), undefined);
+  app.click('Reconnect demo radio');
+  assert.equal(app.input('message-text').value, 'Checking in');
+  assert.equal(app.find('Sent to your demo radio'), undefined);
+  app.click('Send message');
+  app.click('Read demo reply');
+  app.home();
+  assert.equal(app.find('Read messages').children[0].textContent, '1 unread reply');
 });
