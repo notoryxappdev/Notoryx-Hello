@@ -133,9 +133,11 @@ function paragraph(text, parent = screen) {
 function home(focus = true) {
   show('home', 'Hello!', focus);
   button('Send a message', chooseContact, {primary: true});
-  button('Read messages', inbox, {
-    description: messages.some(message => message.unread) ? 'New reply' : ''
-  });
+  const unreadCount = messages.filter(message => message.unread).length;
+  let unreadLabel = '';
+  if (unreadCount === 1) unreadLabel = '1 unread reply';
+  if (unreadCount > 1) unreadLabel = unreadCount + ' unread replies';
+  button('Read messages', inbox, {description: unreadLabel});
   button('My radio', radio, {description: connected ? 'Radio connected' : 'Radio disconnected'});
 }
 document.querySelector('#home').addEventListener('click', () => home());
